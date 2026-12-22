@@ -1,7 +1,9 @@
 {
+  "id": "/al-gina-portal/index.html",
   "name": "Al-Gina Cooperative Banking Portal",
-  "short_name": "Al-Gina Portal",
-  "start_url": "./",
+  "short_name": "Al-Gina Passbook",
+  "start_url": "./index.html",
+  "scope": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#1e3c72",
