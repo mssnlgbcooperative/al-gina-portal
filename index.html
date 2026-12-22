@@ -29,8 +29,27 @@
   <iframe id="portalFrame" allow="fullscreen"></iframe>
   <script>
     var baseUrl = "https://script.google.com/macros/s/AKfycbzTI0fS3eFH5aAeNg5v384P3aR9Au5ECAyGVaeU29GKB_Uoa1FBRSWKwjhBtw80sn6F/exec";
-    var params = window.location.search; // Grabs ?reg=...&key=...
-    document.getElementById("portalFrame").src = params ? baseUrl + params : baseUrl;
+    var urlParams = new URLSearchParams(window.location.search);
+    var frameUrl = baseUrl;https://github.com/mssnlgbcooperative/al-gina-portal/settings
+
+    if (urlParams.has("admin")) {
+      // Optional reset: opening ?admin=1 clears any saved member passbook
+      localStorage.removeItem("algina_member_params");
+    } else if (urlParams.has("reg") && urlParams.has("key")) {
+      // Save the member's ?reg=...&key=... so the installed app remembers it
+      var memberParams = "?reg=" + encodeURIComponent(urlParams.get("reg"))
+                       + "&key=" + encodeURIComponent(urlParams.get("key"));
+      localStorage.setItem("algina_member_params", memberParams);
+      frameUrl = baseUrl + memberParams;
+    } else {
+      // When launched from the installed app icon, check if a member passbook was saved
+      var saved = localStorage.getItem("algina_member_params");
+      if (saved) {
+        frameUrl = baseUrl + saved;
+      }
+    }
+
+    document.getElementById("portalFrame").src = frameUrl;
   </script>
 </body>
 </html>
