@@ -16,6 +16,7 @@
       height: 100%;
       overflow: hidden;
       background: #f1f5f9;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
     }
     iframe {
       width: 100%;
@@ -23,33 +24,144 @@
       border: none;
       display: block;
     }
+    #installModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .install-box {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 340px;
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+    .install-box img {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      object-fit: contain;
+    }
+    .install-box h3 {
+      margin: 0 0 8px;
+      color: #0f172a;
+      font-size: 18px;
+    }
+    .install-box p {
+      margin: 0 0 16px;
+      color: #475569;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    .install-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    #btnInstallApp {
+      background: #0f766e;
+      color: #fff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #btnDismissInstall {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <iframe id="portalFrame" allow="fullscreen"></iframe>
+
+  <div id="installModal">
+    <div class="install-box">
+      <img src="logo.png" alt="Al-Gina Logo">
+      <h3>Install Al-Gina E-Passbook</h3>
+      <p id="installMsg">
+        Add this app to your phone for quick access to your savings, shares, and loan balance.
+      </p>
+      <div class="install-actions">
+        <button id="btnInstallApp" type="button">Install App</button>
+        <button id="btnDismissInstall" type="button">Not Now</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     var baseUrl = "https://script.google.com/macros/s/AKfycbzTI0fS3eFH5aAeNg5v384P3aR9Au5ECAyGVaeU29GKB_Uoa1FBRSWKwjhBtw80sn6F/exec";
     var urlParams = new URLSearchParams(window.location.search);
-    var frameUrl = baseUrl;https://github.com/mssnlgbcooperative/al-gina-portal/settings
+    var frameUrl = baseUrl;
 
     if (urlParams.has("admin")) {
-      // Optional reset: opening ?admin=1 clears any saved member passbook
       localStorage.removeItem("algina_member_params");
     } else if (urlParams.has("reg") && urlParams.has("key")) {
-      // Save the member's ?reg=...&key=... so the installed app remembers it
       var memberParams = "?reg=" + encodeURIComponent(urlParams.get("reg"))
                        + "&key=" + encodeURIComponent(urlParams.get("key"));
       localStorage.setItem("algina_member_params", memberParams);
       frameUrl = baseUrl + memberParams;
     } else {
-      // When launched from the installed app icon, check if a member passbook was saved
       var saved = localStorage.getItem("algina_member_params");
       if (saved) {
         frameUrl = baseUrl + saved;
       }
     }
-
     document.getElementById("portalFrame").src = frameUrl;
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function() {
+        navigator.serviceWorker.register("./sw.js").catch(console.error);
+      });
+    }
+
+    var deferredPrompt = null;
+    var installModal = document.getElementById("installModal");
+    var btnInstall = document.getElementById("btnInstallApp");
+    var btnDismiss = document.getElementById("btnDismissInstall");
+    var installMsg = document.getElementById("installMsg");
+    var isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+
+    window.addEventListener("beforeinstallprompt", function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (!isStandalone) {
+        installModal.style.display = "flex";
+      }
+    });
+
+    btnInstall.addEventListener("click", async function() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installModal.style.display = "none";
+    });
+
+    btnDismiss.addEventListener("click", function() {
+      installModal.style.display = "none";
+    });
+
+    var isIos = /iphone|ipad|ipod/.test(window.navigator.userAgent.toLowerCase());
+    if (isIos && !isStandalone) {
+      installMsg.innerHTML = "Tap the <b>Share</b> button at the bottom of Safari, then select <b>Add to Home Screen</b>.";
+      btnInstall.style.display = "none";
+      btnDismiss.textContent = "Got it";
+      installModal.style.display = "flex";
+    }
   </script>
 </body>
 </html>
